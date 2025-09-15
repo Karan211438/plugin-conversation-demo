@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plugin Trace conevration story flow (karan)</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #fce4ec, #e8f5e9);
+    margin: 0;
+    padding: 0;
+  }
+
+  h2 { color: #4a148c; }
+  .container { max-width: 95%; margin: 40px auto; overflow-x: auto; padding-bottom: 20px; scroll-behavior: smooth; }
+  .card-wrapper { display: flex; gap: 20px; }
+  .card { min-width: 320px; background: linear-gradient(145deg, #ffffff, #fff3e0); border-radius: 15px; padding: 25px; box-shadow: 0 8px 25px rgba(0,0,0,0.2); flex-shrink: 0; transition: transform 0.3s; }
+  .card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.3); }
+  .step-number { background: #6a1b9a; color: #fff; padding: 5px 12px; border-radius: 12px; font-size: 0.85rem; display: inline-block; margin-bottom: 12px; }
+  p { margin: 8px 0; }
+  .logs, .parameters { background: #f3e5f5; padding: 10px; border-radius: 8px; margin-top: 10px; font-family: monospace; font-size: 0.9rem; max-height: 180px; overflow-y: auto; color: #4a148c; }
+  .container::-webkit-scrollbar { height: 12px; }
+  .container::-webkit-scrollbar-track { background: #e1bee7; border-radius: 10px; }
+  .container::-webkit-scrollbar-thumb { background: #6a1b9a; border-radius: 10px; }
+  .container::-webkit-scrollbar-thumb:hover { background: #4a148c; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card-wrapper" id="cardWrapper"></div>
+</div>
+
+<script>
+const flowData = [
+  {
+    "user": "I tried creating a new account today but got a weird error. Can you find out which plugin threw the exception and why it happened?",
+    "model": "The plugin 'PowermakeAI.Plugins.OmniChannel.EntityRouting.PostOperationQueueItemCreatePlugin' failed during PostOperation of account creation. Exception: 'System.ServiceModel.FaultException: SecLib::AccessCheckEx failed'.",
+    "logs": [{"primaryEntity":"account","messageName":"Create","exceptionDetails":"System.ServiceModel.FaultException: SecLib::AccessCheckEx failed","correlationId":"002076ea-7851-40d1-9028-f46cfa7c08c4","stepName":"Create of account"}],
+    "parameters": {"entityLogicalName":"account","operationType":1,"exceptionOnly":true}
+  },
+  {
+    "user": "I noticed a similar error while creating orders linked to the same account. Could you identify if the issue is related?",
+    "model": "The plugin 'PowermakeAI.Plugins.TimelineWallControl.PostSuggestionTimelineAction' during PostOperation of order creation also threw 'object reference not set to an instance of an object', likely due to missing account reference.",
+    "logs": [{"primaryEntity":"order","messageName":"Create","exceptionDetails":"object reference not set to an instance of an object","correlationId":"002076ea-7851-40d1-9028-f46cfa7c08c4","stepName":"Create of order"}],
+    "parameters": {"entityLogicalName":"order","operationType":1,"exceptionOnly":true}
+  },
+  {
+    "user": "Could you provide all plugin executions for account and order creation in the last 48 hours?",
+    "model": "Fetched logs for 'account' and 'order' in last 48 hours: 2 exceptions detected for PostOperation plugins. Trace IDs: 44f16893, ae9e26f1.",
+    "logs": [{"primaryEntity":"account","messageName":"Create","exceptionDetails":"System.ServiceModel.FaultException: SecLib::AccessCheckEx failed","correlationId":"002076ea-7851-40d1-9028-f46cfa7c08c4"},{"primaryEntity":"order","messageName":"Create","exceptionDetails":"object reference not set to an instance of an object","correlationId":"002076ea-7851-40d1-9028-f46cfa7c08c4"}],
+    "parameters": {"entityLogicalName":"account,order","operationType":1,"startDate":"2025-09-13T00:00","endDate":"2025-09-15T23:59"}
+  },
+  {
+    "user": "I also saw a deadlock when converting quotes to orders today. Can you show the plugin and exception details?",
+    "model": "The plugin 'PowermakeAI.Plugins.Sales.QuoteToOrderPlugin' encountered a 'SqlException: Deadlock detected during transaction'. ExecutionStage: PostOperation.",
+    "logs": [{"primaryEntity":"quote","messageName":"Update","exceptionDetails":"SqlException: Deadlock detected during transaction","correlationId":"corr-006","stepName":"Quote to order conversion"}],
+    "parameters": {"entityLogicalName":"quote","operationType":1,"exceptionOnly":true,"startDate":"2025-09-15T00:00","endDate":"2025-09-15T23:59"}
+  },
+  {
+    "user": "Could you summarize all exceptions in the last week related to account, order, and quote plugins?",
+    "model": "Summary: 3 exceptions in last week. Account: 1, Order: 1, Quote: 1. Main causes: missing references, deadlock, permission issues.",
+    "logs": [{"primaryEntity":"account","exceptionDetails":"SecLib::AccessCheckEx failed"},{"primaryEntity":"order","exceptionDetails":"object reference not set to an instance of an object"},{"primaryEntity":"quote","exceptionDetails":"Deadlock detected during transaction"}],
+    "parameters": {"entityLogicalName":"account,order,quote","operationType":1,"startDate":"2025-09-08T00:00","endDate":"2025-09-15T23:59"}
+  },
+  {
+    "user": "Now I want to know which workflows failed for lead qualification and opportunity closing this week.",
+    "model": "Workflow 'PowermakeAI.Workflows.Sales.LeadQualifyWorkflow' failed with timeout. Opportunity closing workflow executed successfully.",
+    "logs": [{"primaryEntity":"lead","messageName":"Delete","exceptionDetails":"Timeout expired while waiting for resource","stepName":"Qualify lead"},{"primaryEntity":"opportunity","messageName":"Close","exceptionDetails":null,"stepName":"Close of opportunity"}],
+    "parameters": {"entityLogicalName":"lead,opportunity","operationType":2,"startDate":"2025-09-13T00:00","endDate":"2025-09-15T23:59"}
+  },
+  {
+    "user": "Could you suggest why the account creation exception happens and how I can resolve it?",
+    "model": "Exception likely due to missing references or insufficient privileges. Resolution: check user roles, validate account entity references, re-run plugin after fixes.",
+    "logs": [],
+    "parameters": {"entityLogicalName":"account","operationType":1,"exceptionOnly":true}
+  },
+  {
+    "user": "I want all plugin executions that took longer than 100 ms for accounts, orders, and quotes.",
+    "model": "Filtered logs where executionDuration > 100ms: account (796ms), quote (400ms), opportunity (122ms).",
+    "logs": [{"primaryEntity":"account","executionDuration":796},{"primaryEntity":"quote","executionDuration":400},{"primaryEntity":"opportunity","executionDuration":122}],
+    "parameters": {"entityLogicalName":"account,order,quote","operationType":1,"minDuration":100}
+  },
+  {
+    "user": "Can you provide a correlation view for all failures across account, order, quote, and lead?",
+    "model": "Correlated failures based on correlationId: '002076ea-7851-40d1-9028-f46cfa7c08c4' show linked exceptions in account, order; lead workflow timed out separately.",
+    "logs": [{"primaryEntity":"account","correlationId":"002076ea-7851-40d1-9028-f46cfa7c08c4","exceptionDetails":"SecLib::AccessCheckEx failed"},{"primaryEntity":"order","correlationId":"002076ea-7851-40d1-9028-f46cfa7c08c4","exceptionDetails":"object reference not set to an instance of an object"},{"primaryEntity":"lead","correlationId":"corr-002","exceptionDetails":"Timeout expired while waiting for resource"}],
+    "parameters": {"entityLogicalName":"account,order,lead","operationType":1,"exceptionOnly":true}
+  },
+  {
+    "user": "Finally, can you generate a set of recommendations to prevent these plugin and workflow exceptions in future?",
+    "model": "Recommendations:\n1. Validate all entity references before plugin execution.\n2. Review user security roles and privileges.\n3. Monitor workflow execution timings to prevent timeouts.\n4. Implement retry for transient deadlocks.\n5. Use correlationId tracking for troubleshooting.",
+    "logs": [],
+    "parameters": {"entityLogicalName":"account,order,quote,lead","operationType":1,"exceptionOnly":true}
+  }
+];
+
+// Generate Cards
+const wrapper = document.getElementById('cardWrapper');
+flowData.forEach((item, index) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <span class="step-number">Step ${index + 1}</span>
+    <h2>User Prompt:</h2>
+    <p>${item.user}</p>
+    <h2>Model Response:</h2>
+    <p>${item.model}</p>
+    <h2>Trace Logs:</h2>
+    <div class="logs">${item.logs.length ? JSON.stringify(item.logs, null, 2) : 'No logs available'}</div>
+    <h2>Detected Parameters:</h2>
+    <div class="parameters">${JSON.stringify(item.parameters, null, 2)}</div>
+  `;
+  wrapper.appendChild(card);
+});
+</script>
+
+</body>
+</html>
